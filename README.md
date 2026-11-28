@@ -79,7 +79,7 @@ relationship did not hold during 2008–2012.
 ## Usage
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt        # or requirements-lock.txt for the exact tested versions
 python ising_fear_greed.py
 ```
 
@@ -95,6 +95,25 @@ Main settings at the top of `ising_fear_greed.py`:
 | `TRAIN_WINDOW_YEARS` | `None` | `None` = expanding window, a number = rolling window in years |
 | `LAMBDA_L1` | `0.03` | L1 penalty on couplings |
 | `FWD_DAYS` | `21` | forward return horizon used for evaluation |
+| `SHOW_PLOT` | `True` | open the chart window after saving it (skipped on non-interactive backends) |
+
+From Python, `run(data)` takes a frame in yfinance's `(field, ticker)` layout and returns the panel, the
+fitted refits and the index, so the model can be used without downloading:
+
+```python
+import ising_fear_greed as ifg
+result = ifg.run(ifg.download_data(), plot_path=None)
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests run offline on a synthetic market: they check that the spins use past data only, the loss
+against a NumPy reference, the Newey-West errors, the walk-forward training windows and a full run.
 
 ## Disclaimer
 

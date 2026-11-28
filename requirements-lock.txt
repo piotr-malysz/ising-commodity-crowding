@@ -1,0 +1,9 @@
+# Exact versions the test suite passed with (Python 3.13, 2026-11-28).
+# Reproducible install: pip install -r requirements-lock.txt
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+numba==0.68.1
+llvmlite==0.50.0
+matplotlib==3.11.2
+yfinance==1.8.0
