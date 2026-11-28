@@ -1,23 +1,30 @@
 # Ising Fear & Greed Index
 
 A market sentiment index for the US equity market built as a mean-field Ising model.
-Seven cross-asset sentiment indicators act as spins, their interactions are estimated as a sparse
+Cross-asset sentiment indicators act as spins, their interactions are estimated as a sparse
 coupling matrix, and a liquidity shock acts as an external magnetic field. The index is the
-mean-field magnetization of the network, validated walk-forward from 2013 onward.
+mean-field magnetization of the network, validated walk-forward from 2013 onward and
+benchmarked against the VIX.
 
 ![Ising Fear & Greed Index](ising_fear_greed.png)
 
 ## Model
 
-| Spin | Definition | Positive value means |
-|---|---|---|
-| `SPY_Mom` | SPY / 63-day moving average | price above trend |
-| `Credit` | HYG / LQD | high yield outperforming investment grade |
-| `SafeHaven` | −(TLT / SPY) | equities outperforming Treasuries |
-| `VIX` | −VIX | low implied volatility |
-| `Size` | IWM / SPY | small caps outperforming |
-| `VIX_Mom` | −(VIX / 21-day moving average of VIX) | VIX falling |
-| `Volume` | −(SPY volume / 63-day average) | calm trading |
+| Spin | Definition | Positive value means | Set |
+|---|---|---|---|
+| `SPY_Mom` | SPY / 63-day moving average | price above trend | base |
+| `Credit` | HYG / LQD | high yield outperforming investment grade | base |
+| `SafeHaven` | −(TLT / SPY) | equities outperforming Treasuries | base |
+| `VIX` | −VIX | low implied volatility | base |
+| `Size` | IWM / SPY | small caps outperforming | base |
+| `VIX_Mom` | −(VIX / 21-day moving average of VIX) | VIX falling | base |
+| `Volume` | −(SPY volume / 63-day average) | calm trading | base |
+| `TermStructure` | −(VIX / VIX3M) | VIX curve in contango (no panic) | extended |
+| `Breadth` | RSP / SPY | equal-weight index outperforming (broad rally) | extended |
+| `Gold` | −(GLD / SPY) | equities outperforming gold | extended |
+
+The `extended` set adds the last three spins to the seven `base` spins. They were chosen
+up front for economic reasons, not by searching for the best-performing combination.
 
 Each indicator is turned into a spin `s_i(t) = tanh(z_i(t))`, where `z_i` is a causal 63-day rolling z-score.
 The external field is a liquidity shock: the 5-day average of normalized SPY volume × daily range,
@@ -29,7 +36,7 @@ Mean field:       m_i(t) = tanh( Σ_j W_ij s_j(t) − γ · stress(t) )
 Fear & Greed:     M(t) = mean_i m_i(t) ∈ (−1, 1)  →  0–100 scale: 50 · (1 + M)
 ```
 
-`W` (21 symmetric couplings, zero diagonal) and `γ` are fitted by minimizing the mean-field
+`W` (symmetric couplings with a zero diagonal: 21 for `base`, 45 for `extended`) and `γ` are fitted by minimizing the mean-field
 self-consistency error `mean (s_i − m_i)²` plus an L1 penalty on `W`, using differential evolution
 with population evaluation parallelized in Numba.
 
@@ -48,33 +55,64 @@ with population evaluation parallelized in Numba.
 - **No look-ahead in features:** all indicators use trailing windows only.
 - **Statistics:** 21-day forward SPY returns overlap, so all t-statistics use Newey-West
   (HAC) standard errors.
-- **Baseline:** the Ising index is compared with the naive average of the seven spins.
+- **Baselines:** the Ising index is compared with the naive average of the spins, the VIX alone
+  (inverted VIX z-score) and the VIX term structure alone (VIX / VIX3M).
+- **Incremental value:** a joint regression of forward returns on the Ising index and the VIX
+  signal shows whether the index carries information beyond the VIX.
 
 ## Results
 
-Data: 2008-01-02 to 2026-11-25.
+Data: 2008-01-02 to 2026-11-27. Out-of-sample period: 2013–2026 (14 yearly refits).
 
-| Metric | Value |
-|---|---|
-| R² in-sample (2008–2012) | 0.483 |
-| R² out-of-sample (2013–2026) | 0.425 |
-| λ_max(W) across 14 refits | 0.72–0.79 (always below 1: disordered phase) |
-| Out-of-sample slope, Ising index → 21d return | −0.52 pp per +1σ (t = −1.96) |
-| Out-of-sample slope, naive spin average → 21d return | −0.35 pp per +1σ (t = −1.36) |
+### Ising index vs the VIX (`base` set, out-of-sample)
 
-Out-of-sample mean 21-day SPY return by regime (2013–2026):
+| Signal | 21-day SPY return per +1σ of signal | Newey-West t |
+|---|---|---|
+| Fear & Greed (Ising model) | −0.52 pp | −1.96 |
+| Raw spin average | −0.35 pp | −1.36 |
+| VIX alone | −0.34 pp | −1.43 |
+| VIX term structure alone | −0.22 pp | −0.92 |
 
-| Regime | Days | Mean return | vs other days |
+In a joint regression (the two signals correlate at 0.83), the Ising index keeps its effect
+(−0.75 pp, t = −1.90) while the VIX coefficient becomes insignificant (+0.28 pp, t = +0.81).
+The coupling network carries the information contained in the VIX and adds to it.
+
+### Spin sets
+
+| | `base` (7 spins) | `extended` (10 spins) |
+|---|---|---|
+| R² in-sample (2008–2012) | 0.483 | 0.499 |
+| R² out-of-sample (2013–2026) | 0.425 | 0.446 |
+| λ_max(W) across refits | 0.72–0.79 | 0.67–0.72 |
+| Active couplings, latest model | 6 / 21 | 11 / 45 |
+| Ising index → 21d return | −0.52 pp per +1σ (t = −1.96) | −0.43 pp per +1σ (t = −1.53) |
+| Ising index, controlling for VIX | t = −1.90 | t = −1.09 |
+| Run time on 8 cores | about 2 min | about 7 min |
+
+The R² values measure the fit to different sets of spins, so they are not directly comparable.
+The extended spins form clear new couplings (Size ↔ Breadth +0.47, VIX ↔ TermStructure +0.42,
+SafeHaven ↔ Gold +0.29) and improve the fit, but they weaken the predictive signal. `base` therefore
+stays the default.
+
+### Regimes (`base` set, out-of-sample)
+
+| Regime | Days | Mean 21-day return | vs other days |
 |---|---|---|---|
-| BULL | 775 | +0.61% | −0.78 pp (t = −1.96) |
-| NEUTRAL | 2161 | +1.22% | +0.01 pp (t = +0.04) |
-| BEAR | 326 | +1.92% | +0.78 pp (t = +1.41) |
-| CRASH | 235 | +2.25% | +1.11 pp (t = +1.05) |
+| BULL | 778 | +0.60% | −0.79 pp (t = −1.97) |
+| NEUTRAL | 2156 | +1.21% | +0.01 pp (t = +0.03) |
+| BEAR | 328 | +1.94% | +0.80 pp (t = +1.45) |
+| CRASH | 236 | +2.25% | +1.11 pp (t = +1.05) |
 
 Six couplings are active in all 14 refits, the strongest being Credit ↔ SafeHaven (+0.62) and
-SPY_Mom ↔ VIX (+0.43). The index behaves as a weak contrarian signal, and the coupling network
-adds predictive power over the naive average. Significance is borderline at the 5% level and the
-relationship did not hold during 2008–2012.
+SPY_Mom ↔ VIX (+0.43). λ_max stays below 1 in every refit, so sentiment extremes are driven by
+external shocks rather than self-sustaining herding.
+
+### Interpretation
+
+The index behaves as a weak contrarian signal: forward returns are lower after greed and higher
+after fear. It outperforms both the naive spin average and the VIX, but its significance is
+borderline at the 5% level, several signals were compared on the same period, and the relationship
+did not hold during 2008–2012. Treat the results as indicative rather than conclusive.
 
 ## Usage
 
@@ -83,8 +121,22 @@ pip install -r requirements.txt
 python ising_fear_greed.py
 ```
 
-A full run downloads data from Yahoo Finance, performs 14 yearly fits (about 2 minutes on 8 cores),
-prints the diagnostics and saves `ising_fear_greed.png`.
+```bash
+python ising_fear_greed.py --spins extended --no-plot
+```
+
+```bash
+python ising_fear_greed.py --spins SPY_Mom,Credit,VIX,TermStructure --output custom.png
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--spins` | `base` | spin set (`base`, `extended`) or a comma-separated list of spin names |
+| `--output` | `ising_fear_greed.png` | chart file name |
+| `--no-plot` | off | print the diagnostics only |
+
+A full run downloads data from Yahoo Finance, performs 14 yearly fits, prints the diagnostics and
+saves the chart.
 
 Main settings at the top of `ising_fear_greed.py`:
 

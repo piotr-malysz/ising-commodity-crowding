@@ -1,3 +1,4 @@
+import argparse
 import math
 import sys
 import time
@@ -13,7 +14,6 @@ from numba import njit, prange
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
-TICKERS     = ["SPY", "HYG", "LQD", "TLT", "^VIX", "IWM"]
 START_DATE  = "2008-01-01"
 END_DATE    = None
 WARMUP_DAYS = 400
@@ -31,19 +31,64 @@ LINK_THRESH = 0.05
 DE_MAXITER  = 300
 DE_POPSIZE  = 15
 
-INDICATOR_NAMES = ["SPY_Mom", "Credit", "SafeHaven", "VIX", "Size", "VIX_Mom", "Volume"]
-N_INDICATORS    = len(INDICATOR_NAMES)
-N_W             = N_INDICATORS * (N_INDICATORS - 1) // 2
-N_PARAMS        = N_W + 1
-PAIRS           = [(i, j) for i in range(N_INDICATORS) for j in range(i + 1, N_INDICATORS)]
-BOUNDS          = [(-1.5, 1.5)] * N_W + [(0.0, 3.0)]
+BASE_TICKERS = ["SPY", "^VIX", "^VIX3M"]
+
+SPIN_LIBRARY = {
+    "SPY_Mom":       (["SPY"],           lambda c, vn: c["SPY"] / c["SPY"].rolling(NORM_WIN).mean()),
+    "Credit":        (["HYG", "LQD"],    lambda c, vn: c["HYG"] / c["LQD"]),
+    "SafeHaven":     (["TLT", "SPY"],    lambda c, vn: -(c["TLT"] / c["SPY"])),
+    "VIX":           (["^VIX"],          lambda c, vn: -c["^VIX"]),
+    "Size":          (["IWM", "SPY"],    lambda c, vn: c["IWM"] / c["SPY"]),
+    "VIX_Mom":       (["^VIX"],          lambda c, vn: -(c["^VIX"] / c["^VIX"].rolling(VIX_MOM_WIN).mean())),
+    "Volume":        (["SPY"],           lambda c, vn: -vn),
+    "TermStructure": (["^VIX", "^VIX3M"], lambda c, vn: -(c["^VIX"] / c["^VIX3M"])),
+    "Breadth":       (["RSP", "SPY"],    lambda c, vn: c["RSP"] / c["SPY"]),
+    "Gold":          (["GLD", "SPY"],    lambda c, vn: -(c["GLD"] / c["SPY"])),
+}
+
+SPIN_SETS = {
+    "base":     ["SPY_Mom", "Credit", "SafeHaven", "VIX", "Size", "VIX_Mom", "Volume"],
+    "extended": ["SPY_Mom", "Credit", "SafeHaven", "VIX", "Size", "VIX_Mom", "Volume",
+                 "TermStructure", "Breadth", "Gold"],
+}
+DEFAULT_SPIN_SET = "base"
 
 THRESH_BULL  =  0.30
 THRESH_BEAR  = -0.30
 THRESH_CRASH = -0.50
 REGIMES      = [("BULL", "█"), ("NEUTRAL", "▒"), ("BEAR", "░"), ("CRASH", "■")]
 
+parser = argparse.ArgumentParser(
+    description="Ising-model Fear & Greed index with walk-forward validation.")
+parser.add_argument("--spins", default=DEFAULT_SPIN_SET,
+                    help=f"spin set ({', '.join(SPIN_SETS)}) or a comma-separated list of "
+                         f"spins from: {', '.join(SPIN_LIBRARY)}")
+parser.add_argument("--output", default="ising_fear_greed.png", help="chart file name")
+parser.add_argument("--no-plot", action="store_true", help="skip the chart")
+args = parser.parse_args()
+
+if args.spins in SPIN_SETS:
+    spin_set_label  = args.spins
+    INDICATOR_NAMES = SPIN_SETS[args.spins]
+else:
+    INDICATOR_NAMES = [s.strip() for s in args.spins.split(",") if s.strip()]
+    spin_set_label  = "custom"
+unknown = [s for s in INDICATOR_NAMES if s not in SPIN_LIBRARY]
+if unknown or len(INDICATOR_NAMES) < 2:
+    print(f"[ERROR] Invalid spin selection: {args.spins}. "
+          f"Choose a set ({', '.join(SPIN_SETS)}) or at least two of: {', '.join(SPIN_LIBRARY)}")
+    sys.exit(1)
+
+N_INDICATORS = len(INDICATOR_NAMES)
+N_W          = N_INDICATORS * (N_INDICATORS - 1) // 2
+N_PARAMS     = N_W + 1
+PAIRS        = [(i, j) for i in range(N_INDICATORS) for j in range(i + 1, N_INDICATORS)]
+BOUNDS       = [(-1.5, 1.5)] * N_W + [(0.0, 3.0)]
+NAME_WIDTH   = max(len(n) for n in INDICATOR_NAMES)
+TICKERS      = sorted(set(BASE_TICKERS).union(*(SPIN_LIBRARY[s][0] for s in INDICATOR_NAMES)))
+
 fetch_start = (pd.Timestamp(START_DATE) - pd.Timedelta(days=WARMUP_DAYS)).strftime("%Y-%m-%d")
+print(f"[INFO] Spin set: {spin_set_label} ({N_INDICATORS} spins: {', '.join(INDICATOR_NAMES)})")
 print(f"[INFO] Downloading time series {fetch_start} – {END_DATE or 'today'} "
       f"(analysis from {START_DATE})...", flush=True)
 
@@ -78,15 +123,8 @@ spy_vol_norm     = spy_volume / spy_volume.rolling(NORM_WIN).mean()
 spy_spread       = (spy_high - spy_low) / spy_close
 liquidity_stress = (spy_vol_norm * spy_spread).rolling(5).mean()
 
-raw = pd.DataFrame({
-    "SPY_Mom":   spy_close / spy_close.rolling(NORM_WIN).mean(),
-    "Credit":    closes["HYG"] / closes["LQD"],
-    "SafeHaven": -(closes["TLT"] / spy_close),
-    "VIX":       -closes["^VIX"],
-    "Size":      closes["IWM"] / spy_close,
-    "VIX_Mom":   -(closes["^VIX"] / closes["^VIX"].rolling(VIX_MOM_WIN).mean()),
-    "Volume":    -spy_vol_norm,
-})[INDICATOR_NAMES]
+raw = pd.DataFrame({name: SPIN_LIBRARY[name][1](closes, spy_vol_norm)
+                    for name in INDICATOR_NAMES})
 
 
 def rolling_zscore(x, window: int):
@@ -95,9 +133,12 @@ def rolling_zscore(x, window: int):
 
 spins_df = np.tanh(rolling_zscore(raw, NORM_WIN))
 stress_s = rolling_zscore(liquidity_stress, STRESS_WIN).clip(lower=0, upper=5)
+base_vix = np.tanh(rolling_zscore(SPIN_LIBRARY["VIX"][1](closes, spy_vol_norm), NORM_WIN))
+base_ts  = np.tanh(rolling_zscore(SPIN_LIBRARY["TermStructure"][1](closes, spy_vol_norm), NORM_WIN))
 
 panel = pd.concat(
-    [spins_df, stress_s.rename("STRESS"), spy_close.rename("SPY_PRICE")], axis=1
+    [spins_df, stress_s.rename("STRESS"), spy_close.rename("SPY_PRICE"),
+     base_vix.rename("BASE_VIX"), base_ts.rename("BASE_TS")], axis=1
 ).dropna().loc[START_DATE:]
 
 dates      = panel.index
@@ -254,7 +295,7 @@ for k in np.argsort(-np.abs(mean_w)):
         continue
     i, j = PAIRS[k]
     rel_type = "Ferro (+)" if mean_w[k] > 0 else "Antiferro (−)"
-    print(f"  {INDICATOR_NAMES[i]:>12} ↔ {INDICATOR_NAMES[j]:<12}: "
+    print(f"  {INDICATOR_NAMES[i]:>{NAME_WIDTH}} ↔ {INDICATOR_NAMES[j]:<{NAME_WIDTH}}: "
           f"mean W = {mean_w[k]:+.3f}  [range {P_hist[:, k].min():+.3f} … "
           f"{P_hist[:, k].max():+.3f}]  active {100 * active_frac[k]:3.0f}%  {rel_type}")
 
@@ -270,6 +311,8 @@ print(f"[INFO] λ_max across refits: {min(lam_all):.2f} … {max(lam_all):.2f}")
 fear_greed     = m_model.mean(axis=1)
 magnetization  = spins.mean(axis=1)
 fear_greed_100 = 50.0 * (1.0 + fear_greed)
+vix_signal     = panel["BASE_VIX"].to_numpy()
+ts_signal      = panel["BASE_TS"].to_numpy()
 
 
 def assign_regime(m: float) -> str:
@@ -297,6 +340,10 @@ def ols_newey_west(y: np.ndarray, X: np.ndarray, lags: int):
     return beta, beta / se
 
 
+def standardize(x: np.ndarray) -> np.ndarray:
+    return (x - x.mean()) / x.std()
+
+
 def regime_report(mask: np.ndarray, title: str) -> None:
     ok = mask & has_fwd
     y_all = fwd_ret[ok]
@@ -321,24 +368,42 @@ def regime_report(mask: np.ndarray, title: str) -> None:
 
 def predictive_test(signal: np.ndarray, mask: np.ndarray, label: str) -> None:
     ok = mask & has_fwd
-    x = signal[ok]
-    x = (x - x.mean()) / x.std()
-    beta, t = ols_newey_west(fwd_ret[ok], np.column_stack([np.ones_like(x), x]), FWD_DAYS)
-    print(f"  {label:<32}: {100 * beta[1]:+.3f} pp of {FWD_DAYS}d return per +1σ of signal "
+    X = np.column_stack([np.ones(ok.sum()), standardize(signal[ok])])
+    beta, t = ols_newey_west(fwd_ret[ok], X, FWD_DAYS)
+    print(f"  {label:<34}: {100 * beta[1]:+.3f} pp of {FWD_DAYS}d return per +1σ "
           f"(t = {t[1]:+.2f})")
+
+
+def incremental_test(signal: np.ndarray, control: np.ndarray, mask: np.ndarray,
+                     label: str, control_label: str) -> None:
+    ok = mask & has_fwd
+    X = np.column_stack([np.ones(ok.sum()), standardize(signal[ok]), standardize(control[ok])])
+    beta, t = ols_newey_west(fwd_ret[ok], X, FWD_DAYS)
+    rho = np.corrcoef(signal[ok], control[ok])[0, 1]
+    print(f"  {label} | controlling for {control_label} (correlation {rho:.2f}):")
+    print(f"    {label:<32}: {100 * beta[1]:+.3f} pp per +1σ (t = {t[1]:+.2f})")
+    print(f"    {control_label:<32}: {100 * beta[2]:+.3f} pp per +1σ (t = {t[2]:+.2f})")
 
 
 regime_report(ins, f"Regimes — in-sample ({dates[ins][0].year}–{dates[ins][-1].year})")
 regime_report(oos, f"Regimes — out-of-sample ({test_years[0]}–{test_years[-1]})")
 
-print(f"\n[INFO] Out-of-sample predictive power (|t| > 2 ≈ significant at 5%; "
-      f"negative sign = contrarian signal):")
+print(f"\n[INFO] Out-of-sample predictive power, single signals "
+      f"(|t| > 2 ≈ significant at 5%; negative = contrarian):")
 predictive_test(fear_greed,    oos, "Fear & Greed (Ising model)")
 predictive_test(magnetization, oos, "Raw spin average (naive model)")
+predictive_test(vix_signal,    oos, "VIX alone (VIX z-score, inverted)")
+predictive_test(ts_signal,     oos, "VIX term structure alone (VIX/VIX3M)")
+
+print(f"\n[INFO] Out-of-sample incremental value over VIX (joint regression, Newey-West t):")
+incremental_test(fear_greed, vix_signal, oos, "Fear & Greed (Ising model)", "VIX alone")
 
 print(f"\n[INFO] Latest reading ({dates[-1].date()}): Fear & Greed = "
       f"{fear_greed_100[-1]:.1f}/100 → {regimes[-1]}  "
       f"(model trained through {last['year'] - 1}-12-31)")
+
+if args.no_plot:
+    sys.exit(0)
 
 plt.style.use("ggplot")
 fig, axes = plt.subplots(4, 1, figsize=(16, 16),
@@ -349,7 +414,8 @@ for ax in axes[:2]:
     ax.tick_params(labelbottom=False)
 
 fig.suptitle(
-    f"Ising Model: Fear & Greed Index — walk-forward validation ({window_label})\n"
+    f"Ising Model: Fear & Greed Index — {spin_set_label} spin set ({N_INDICATORS} spins), "
+    f"walk-forward validation ({window_label})\n"
     f"R² in-sample = {r2_ins:.3f} | R² out-of-sample = {r2_oos:.3f} | "
     f"Refits: {len(refits)} | Latest model: γ = {last['gamma']:.3f}, "
     f"λ_max = {last['lam']:.2f}, couplings {last['links']}/{N_W}",
@@ -424,5 +490,5 @@ handles, labels = ax3.get_legend_handles_labels()
 fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8)
 
 plt.tight_layout(rect=[0, 0.05, 1, 0.97])
-plt.savefig("ising_fear_greed.png", dpi=120)
+plt.savefig(args.output, dpi=120)
 plt.show(block=True)
