@@ -54,11 +54,15 @@ with population evaluation parallelized in Numba.
   initial in-sample training period.
 - **No look-ahead in features:** all indicators use trailing windows only.
 - **Statistics:** 21-day forward SPY returns overlap, so all t-statistics use Newey-West
-  (HAC) standard errors.
+  (HAC) standard errors. Because Newey-West with 21 lags tends to understate the error of overlapping
+  returns, the predictive tests also report Hansen-Hodrick errors (equal weights up to lag 20) and a
+  regression on non-overlapping returns (every 21st day, median and range over the 21 possible start days,
+  about 160 observations).
 - **Baselines:** the Ising index is compared with the naive average of the spins, the VIX alone
   (inverted VIX z-score) and the VIX term structure alone (VIX / VIX3M).
 - **Incremental value:** a joint regression of forward returns on the Ising index and the VIX
-  signal shows whether the index carries information beyond the VIX.
+  signal shows whether the index carries information beyond the VIX, and a joint regression on the
+  Ising index and the raw spin average shows whether the coupling model adds anything to a plain average.
 
 ## Results
 
@@ -134,9 +138,11 @@ python ising_fear_greed.py --spins SPY_Mom,Credit,VIX,TermStructure --output cus
 | `--spins` | `base` | spin set (`base`, `extended`) or a comma-separated list of spin names |
 | `--output` | `ising_fear_greed.png` | chart file name |
 | `--no-plot` | off | print the diagnostics only |
+| `--refresh` | off | download prices again instead of using the snapshot in `data/` |
 
-A full run downloads data from Yahoo Finance, performs 14 yearly fits, prints the diagnostics and
-saves the chart.
+A full run downloads data from Yahoo Finance once (stored in `data/` with its SHA-256 printed, so reruns see the
+same prices), performs 14 yearly fits, prints the diagnostics and saves the chart. `pytest` runs the unit tests
+and an end-to-end run on simulated prices.
 
 Main settings at the top of `ising_fear_greed.py`:
 
