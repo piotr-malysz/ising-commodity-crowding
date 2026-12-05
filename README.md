@@ -77,9 +77,11 @@ Data: 2008-01-02 to 2026-11-27. Out-of-sample period: 2013–2026 (14 yearly ref
 | VIX alone | −0.34 pp | −1.43 |
 | VIX term structure alone | −0.22 pp | −0.92 |
 
-In a joint regression (the two signals correlate at 0.83), the Ising index keeps its effect
-(−0.75 pp, t = −1.90) while the VIX coefficient becomes insignificant (+0.28 pp, t = +0.81).
-The coupling network carries the information contained in the VIX and adds to it.
+In a joint regression (the two signals correlate at 0.83), the Ising index keeps its point estimate
+(−0.75 pp, t = −1.90) while the VIX coefficient becomes insignificant (+0.28 pp, t = +0.81). That is
+suggestive, not evidence that the index adds to the VIX: the t-statistic is below 2, it falls to −1.09 with
+the `extended` spins, and on non-overlapping 21-day returns the median t of the Ising index is about −1.5,
+with a range over the 21 possible start days that includes zero (−2.6 to +0.2, run of December 2026).
 
 ### Spin sets
 
@@ -114,9 +116,28 @@ external shocks rather than self-sustaining herding.
 ### Interpretation
 
 The index behaves as a weak contrarian signal: forward returns are lower after greed and higher
-after fear. It outperforms both the naive spin average and the VIX, but its significance is
+after fear, as the sentiment literature predicts (Baker and Wurgler 2006, 2007). Its point estimates are larger
+than those of the naive spin average and of the VIX, but its significance is
 borderline at the 5% level, several signals were compared on the same period, and the relationship
-did not hold during 2008–2012. Treat the results as indicative rather than conclusive.
+did not hold during 2008–2012. Treat the results as indicative rather than conclusive. The joint regression on
+the Ising index and the raw spin average gives large coefficients of opposite sign (t ≈ −4 and +4) on two signals
+that correlate at 0.97; with that much collinearity the split is not informative about whether the couplings
+add value.
+
+## Related literature
+
+- **Sentiment and returns.** Baker and Wurgler (2006, 2007) build a sentiment index from market-based proxies and
+  find that high sentiment predicts low subsequent returns, the contrarian sign found here. Huang, Jiang, Tu and
+  Zhou (2015) show that extracting the component of the proxies that is relevant for returns (partial least
+  squares) gives a much stronger predictor than their first principal component; that is the natural benchmark
+  for a model that weights cross-asset spins.
+- **The VIX as a fear gauge.** Whaley (2000) popularised the VIX as the market's "fear gauge", the baseline used
+  here.
+- **Ising models of markets.** Kaizoji (2000) and Bornholdt (2001) model speculative markets as interacting spins,
+  and Sornette (2014) reviews this line of work. Nguyen, Zecchina and Berg (2017) review the inverse Ising problem,
+  estimating couplings from data, which is what the mean-field fit here does.
+- **Inference with overlapping returns.** Hansen and Hodrick (1980) and Newey and West (1987) give the standard
+  errors used for the 21-day forecasts.
 
 ## Usage
 
@@ -153,6 +174,28 @@ Main settings at the top of `ising_fear_greed.py`:
 | `TRAIN_WINDOW_YEARS` | `None` | `None` = expanding window, a number = rolling window in years |
 | `LAMBDA_L1` | `0.03` | L1 penalty on couplings |
 | `FWD_DAYS` | `21` | forward return horizon used for evaluation |
+
+## References
+
+- Baker M., Wurgler J. (2006), Investor sentiment and the cross-section of stock returns, Journal of Finance 61(4),
+  1645-1680.
+- Baker M., Wurgler J. (2007), Investor sentiment in the stock market, Journal of Economic Perspectives 21(2),
+  129-151.
+- Bornholdt S. (2001), Expectation bubbles in a spin model of markets: intermittency from frustration across
+  scales, International Journal of Modern Physics C 12(5), 667-674.
+- Hansen L. P., Hodrick R. J. (1980), Forward exchange rates as optimal predictors of future spot rates: an
+  econometric analysis, Journal of Political Economy 88(5), 829-853.
+- Huang D., Jiang F., Tu J., Zhou G. (2015), Investor sentiment aligned: a powerful predictor of stock returns,
+  Review of Financial Studies 28(3), 791-837.
+- Kaizoji T. (2000), Speculative bubbles and crashes in stock markets: an interacting-agent model of speculative
+  activity, Physica A 287(3-4), 493-506.
+- Newey W. K., West K. D. (1987), A simple, positive semi-definite, heteroskedasticity and autocorrelation
+  consistent covariance matrix, Econometrica 55(3), 703-708.
+- Nguyen H. C., Zecchina R., Berg J. (2017), Inverse statistical problems: from the inverse Ising problem to data
+  science, Advances in Physics 66(3), 197-261.
+- Sornette D. (2014), Physics and financial economics (1776-2014): puzzles, Ising and agent-based models, Reports
+  on Progress in Physics 77(6), 062001.
+- Whaley R. E. (2000), The investor fear gauge, Journal of Portfolio Management 26(3), 12-17.
 
 ## Disclaimer
 
