@@ -24,6 +24,10 @@ On non-overlapping 21-day returns the Ising index's median t is about -1.5, and 
 days includes zero (-2.6 to +0.2). Mean 21-day return rises from +0.60 % in the BULL regime to +2.25 % in CRASH. The largest eigenvalue of the coupling
 matrix stays below 1 in every refit, so sentiment extremes come from outside shocks, not self-sustaining herding.
 
+![Ising Fear & Greed Index](ising_fear_greed.png)
+
+*SPY, the liquidity field and the index since 2008; out of sample from 2013 (unshaded).*
+
 ## How it was done
 
 - **Spins:** seven cross-asset indicators (SPY trend, credit HYG/LQD, Treasuries vs equities, VIX level and momentum,
@@ -35,17 +39,8 @@ matrix stays below 1 in every refit, so sentiment extremes come from outside sho
 
 ## More
 
-- [DETAILS.md](DETAILS.md): spin definitions, the Hamiltonian, regimes, both spin sets, all options, literature and
-  references
-
-## Quick start
-
-```bash
-pip install -r requirements.txt
-python ising_fear_greed.py                     # 14 yearly fits, diagnostics and chart, about 2 min on 8 cores
-python ising_fear_greed.py --spins extended --no-plot
-pytest
-```
+- [DETAILS.md](DETAILS.md): how to install and run it, spin definitions, the Hamiltonian, regimes, both spin sets, all
+  options, literature and references
 
 ## Data and licence
 
