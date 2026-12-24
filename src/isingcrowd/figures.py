@@ -140,7 +140,7 @@ def network(spins: pd.Series, w: np.ndarray, day: str) -> Path:
         ax.text(1.09 * x[k], 1.09 * y[k], MARKETS[m].name, rotation=turn if right else turn + 180,
                 rotation_mode="anchor", ha="left" if right else "right", va="center", fontsize=9.5, color=INK)
     ax.set_xlim(-1.55, 1.55)
-    ax.set_ylim(-2.12, 1.5)
+    ax.set_ylim(-2.12, 1.62)
     ax.set_aspect("equal")
     ax.set_title(f"The crowd as an Ising network, report of {day}", loc="left", fontsize=11, color=INK)
     for row, text in enumerate(("circles: spins, larger when positions are further from usual",
