@@ -1,0 +1,9 @@
+hypothesis,what,unit,research,holdout,t_of_the_change,both,t_of_both
+H1,"crowded markets earn less, at equal momentum",bp in four weeks,-20.7751,28.6859,3.89011,-3.06836,-0.503383
+H2,a crowded strategy earns less,pp in four weeks,-0.275232,-0.173176,0.420987,-0.245032,-2.2144
+H3,momentum that leans against the crowd beats momentum after costs,Sharpe ratio,0.298046,-0.558896,-2.57842,0.0732602,0.501102
+H4,positions say more than the price move of the past quarter,bp in four weeks,-18.4429,28.4534,3.51345,1.4251,0.216069
+H5,a crowded book is more volatile over the next four weeks,% of volatility,4.53372,1.31186,-1.05202,3.95099,3.3517
+H6a,the Ising field explains positions better than the average of all,pp of the squared spins,9.28116,11.8642,0.837838,10.425,6.80759
+H6a,the Ising field explains positions better than the average of the sector,pp of the squared spins,3.09417,0.436703,-0.772787,1.67297,0.975361
+H6c,a strategy crowded by the Ising field earns less,pp in four weeks,-0.328592,0.0393389,1.43797,-0.245684,-2.2982
