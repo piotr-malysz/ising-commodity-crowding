@@ -1,10 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ising-commodity-crowding"
+version = "0.1.0"
+description = "An Ising model of the speculative crowd in commodity futures, and when a portfolio manager should lean against it"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "matplotlib>=3.8",
+    "yfinance>=0.2.50",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+isingcrowd = "isingcrowd.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/isingcrowd"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src"]
+addopts = "-q"
 
 [tool.ruff]
-line-length = 130
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E9", "F"]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["isingcrowd"]
