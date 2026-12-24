@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "ising-commodity-crowding"
 version = "0.1.0"
-description = "An Ising model of the speculative crowd in commodity futures, and when a portfolio manager should lean against it"
+description = "An Ising model of the speculative crowd in commodity futures, and whether a portfolio manager should lean against it"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
