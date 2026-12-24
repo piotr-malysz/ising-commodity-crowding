@@ -1,4 +1,4 @@
-"""Command line: isingcrowd data | run --sample research|holdout | figures | now."""
+"""Command line: isingcrowd data | run --sample research|holdout | after | figures | now."""
 import argparse
 import logging
 import sys
@@ -27,6 +27,13 @@ def _run(args) -> None:
     print(f"\ntables: {folder}/")
 
 
+def _after(args) -> None:
+    from . import after
+    folder = after.run(args.data)
+    print(pd.read_csv(folder / "controls.csv").round(2).to_string(index=False))
+    print(f"\ntables: {folder}/")
+
+
 def _figures(args) -> None:
     from . import figures
     for path in figures.study_figures(args.data):
@@ -51,6 +58,8 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--force", action="store_true", help="score the holdout again; the rerun is recorded")
     r.add_argument("--reason", default="", help="note for the record of a rerun")
     r.set_defaults(func=_run)
+    sub.add_parser("after", parents=[shared], help="after the holdout: where the change of sign comes from"
+                   ).set_defaults(func=_after)
     sub.add_parser("figures", parents=[shared], help="the figures, from the tables").set_defaults(func=_figures)
     sub.add_parser("now", parents=[shared], help="where the crowd stands in the latest report").set_defaults(func=_now)
     return p
@@ -61,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
     try:
         args.func(args)
-    except guard.AlreadyScored as refusal:
+    except (guard.AlreadyScored, guard.NotScored) as refusal:
         print(refusal, file=sys.stderr)
         return 1
     return 0

@@ -1,0 +1,43 @@
+market,sector,slope_bp,sample
+WTI crude oil,energy,-37.7295,research
+heating oil,energy,-31.6067,research
+gasoline,energy,-4.09314,research
+natural gas,energy,10.4137,research
+gold,metals,-11.9586,research
+silver,metals,-31.5017,research
+copper,metals,-64.6002,research
+platinum,metals,-53.1015,research
+palladium,metals,11.1532,research
+corn,grains,-23.1512,research
+Chicago wheat,grains,-15.7404,research
+Kansas wheat,grains,-15.8258,research
+soybeans,grains,-18.772,research
+soybean meal,grains,-13.09,research
+soybean oil,grains,-65.3121,research
+sugar,softs,41.1059,research
+coffee,softs,-6.03811,research
+cotton,softs,-18.5009,research
+live cattle,livestock,14.6075,research
+feeder cattle,livestock,8.01187,research
+lean hogs,livestock,37.3649,research
+WTI crude oil,energy,0.128049,holdout
+heating oil,energy,-10.5496,holdout
+gasoline,energy,14.2209,holdout
+natural gas,energy,-89.5759,holdout
+gold,metals,83.6905,holdout
+silver,metals,17.5213,holdout
+copper,metals,38.4545,holdout
+platinum,metals,-26.2884,holdout
+palladium,metals,41.2576,holdout
+corn,grains,56.206,holdout
+Chicago wheat,grains,15.4924,holdout
+Kansas wheat,grains,-4.61767,holdout
+soybeans,grains,55.4841,holdout
+soybean meal,grains,48.2914,holdout
+soybean oil,grains,-7.11695,holdout
+sugar,softs,72.9679,holdout
+coffee,softs,-3.31983,holdout
+cotton,softs,35.6575,holdout
+live cattle,livestock,37.9335,holdout
+feeder cattle,livestock,44.7163,holdout
+lean hogs,livestock,89.6648,holdout

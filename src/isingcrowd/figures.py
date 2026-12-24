@@ -54,6 +54,28 @@ def _holdout(ax, last: pd.Timestamp, scored: bool) -> None:
                 fontsize=9, color=INK_SECONDARY)
 
 
+def years(table: pd.DataFrame) -> Path:
+    """The slope of H1 by calendar year with 90% intervals, and its average in each sample."""
+    fig, ax = _axes(9, 4.2)
+    table = table[table["weeks"] >= 40]                 # 2001 has 20 weeks
+    error = 1.645 * (table["slope_bp"] / table["t"])
+    ax.vlines(table["year"], table["slope_bp"] - error, table["slope_bp"] + error, color=QUIET, linewidth=1.6)
+    ax.scatter(table["year"], table["slope_bp"], s=46, color=INK_SECONDARY, edgecolor=SURFACE, linewidth=1.2, zorder=3)
+    ax.axhline(0, color=INK_SECONDARY, linewidth=0.8)
+    for sample, color, label in (("research", BLUE, "research sample"), ("holdout", ORANGE, "holdout")):
+        mean = pd.read_csv(RESULTS / sample / "verdicts.csv").set_index("hypothesis").loc["H1", "estimate"]
+        when = table.loc[table["sample"] == sample, "year"]
+        ax.plot([when.min() - 0.4, when.max() + 0.4], [mean, mean], color=color, linewidth=2.6, zorder=2,
+                label=f"average of the {label}: {mean:+.0f} bp".replace("-", "\N{MINUS SIGN}"))
+    ax.legend(loc="upper left", frameon=False, fontsize=9.5, labelcolor=INK, borderaxespad=0.2)
+    ax.set_xlim(2001.3, 2026.7)
+    ax.set_xticks(range(2004, 2027, 4))
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f} bp".replace("-", "\N{MINUS SIGN}"))
+    ax.set_title("What the most crowded market earned in four weeks against the middle of the ranking, by year",
+                 loc="left", fontsize=11, color=INK)
+    return _save(fig, "by_year.png")
+
+
 def books(weekly: pd.DataFrame, scored: bool) -> Path:
     """Sum of weekly returns after costs, each book scaled to 10% volatility by its research sample."""
     fig, ax = _axes(9, 4.4)
@@ -133,5 +155,7 @@ def study_figures(folder: Path = DATA) -> list[Path]:
     weekly, scored = _weekly()
     p = study.load(SAMPLES["holdout" if scored else "research"].end, folder=folder)
     last = p.all_spins.iloc[-1]
-    return [books(weekly, scored), network(last, p.couplings[max(p.couplings)], str(last.name.date())),
-            index(weekly, scored)]
+    paths = [books(weekly, scored), network(last, p.couplings[max(p.couplings)], str(last.name.date())),
+             index(weekly, scored)]
+    slopes = RESULTS / "after" / "by_year.csv"
+    return [*paths, years(pd.read_csv(slopes))] if slopes.exists() else paths

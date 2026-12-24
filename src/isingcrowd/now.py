@@ -21,7 +21,7 @@ def table(reports: pd.DataFrame) -> tuple[pd.DataFrame, pd.Timestamp, float, flo
         "spin": spins.loc[last],
         "field": fields.loc[last],
     })
-    out["crowd"] = ["long" if s > CROWDED else "short" if s < -CROWDED else "" for s in out["spin"]]
+    out["crowd"] = ["piled in" if s > CROWDED else "fled" if s < -CROWDED else "" for s in out["spin"]]
     return (out.sort_values("spin", ascending=False), dates.loc[last], float(crowd_index(spins).loc[last]),
             float(by_year["largest_eigenvalue"].iloc[-1]))
 
