@@ -1,0 +1,10 @@
+hypothesis,what,estimate,unit,t,lo90,hi90,p,p_placebo,weeks,verdict
+H1,"crowded markets earn less, at equal momentum",28.6859,bp in four weeks,2.81577,,,0.997567,0.993333,360,wrong sign
+H2,a crowded strategy earns less,-0.173176,pp in four weeks,-0.851345,,,0.197289,0.27,360,"right sign, not proven"
+H3,momentum that leans against the crowd beats momentum after costs,-0.558896,Sharpe ratio,,-1.07243,-0.133287,,0.963333,363,wrong sign
+H4,positions say more than the price move of the past quarter,28.4534,bp in four weeks,2.80795,,,0.997507,,360,wrong sign
+H5,a crowded book is more volatile over the next four weeks,1.31186,% of volatility,0.473291,,,0.318003,,360,"right sign, not proven"
+H6a,the Ising field explains positions better than the average of all,11.8642,pp of the squared spins,,7.987,15.5581,,,362,holds
+H6a,the Ising field explains positions better than the average of the sector,0.436703,pp of the squared spins,,-3.38365,4.33297,,,362,"right sign, not proven"
+H6b,"the ties are real, but the crowd does not hold itself up",0.649761,largest eigenvalue,,,,,,,holds
+H6c,a strategy crowded by the Ising field earns less,0.0393389,pp in four weeks,0.174682,,,0.569335,0.57,360,wrong sign

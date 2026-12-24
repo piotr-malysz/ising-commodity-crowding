@@ -1,0 +1,29 @@
+weeks_ahead,model,variable,slope_bp,t,weeks
+1,main,crowding,8.54402,2.64263,363
+1,main,momentum,-1.55582,-0.403409,363
+1,main,usual lean,5.59328,1.87697,363
+1,main,past month,4.29356,1.09409,363
+1,with the past quarter,crowding,9.28153,2.85019,363
+1,with the past quarter,momentum,-0.167119,-0.037996,363
+1,with the past quarter,usual lean,6.31689,2.13142,363
+1,with the past quarter,past month,4.45279,1.03824,363
+1,with the past quarter,past quarter,-2.73899,-0.602446,363
+1,with the field,crowding,8.36053,2.57784,363
+1,with the field,momentum,-1.94015,-0.494426,363
+1,with the field,usual lean,5.68468,1.83815,363
+1,with the field,past month,4.49942,1.14135,363
+1,with the field,field,0.800036,0.246941,363
+4,main,crowding,28.6859,2.81577,360
+4,main,momentum,-9.09657,-0.698377,360
+4,main,usual lean,11.3321,0.940942,360
+4,main,past month,16.657,1.39417,360
+4,with the past quarter,crowding,28.4534,2.80795,360
+4,with the past quarter,momentum,-3.32881,-0.262618,360
+4,with the past quarter,usual lean,12.8205,1.10853,360
+4,with the past quarter,past month,18.8454,1.45584,360
+4,with the past quarter,past quarter,-9.50112,-0.594383,360
+4,with the field,crowding,27.1636,2.36407,360
+4,with the field,momentum,-10.5593,-0.801808,360
+4,with the field,usual lean,10.992,0.924283,360
+4,with the field,past month,16.6876,1.32699,360
+4,with the field,field,7.78393,0.658959,360

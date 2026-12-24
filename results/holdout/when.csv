@@ -1,0 +1,9 @@
+strategy,measure,slope_pp,t,weeks
+momentum,crowding,-0.215647,-1.11746,360
+momentum,field,-0.12262,-0.491927,360
+value,crowding,-0.129739,-0.457802,360
+value,field,0.181807,0.735065,360
+trend,crowding,-0.139171,-0.679951,360
+trend,field,-0.0340037,-0.137654,360
+momentum and value,crowding,-0.173176,-0.851345,360
+momentum and value,field,0.0393389,0.174682,360
