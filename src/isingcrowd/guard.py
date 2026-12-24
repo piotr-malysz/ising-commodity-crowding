@@ -10,6 +10,10 @@ class AlreadyScored(RuntimeError):
     pass
 
 
+class NotScored(RuntimeError):
+    pass
+
+
 def _commit() -> str:
     try:
         return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
@@ -26,6 +30,11 @@ def require_unscored(sample: str, force: bool = False, results: Path = RESULTS) 
         note = marker(sample, results).read_text().strip()
         raise AlreadyScored(f"The {sample} was scored already; a rerun needs --force and is recorded in "
                             f"{marker(sample, results)}:\n{note}")
+
+
+def require_scored(sample: str, results: Path = RESULTS) -> None:
+    if not marker(sample, results).exists():
+        raise NotScored(f"The {sample} has not been scored; this step would show it before its one run.")
 
 
 def mark_scored(sample: str, results: Path = RESULTS, note: str = "") -> None:

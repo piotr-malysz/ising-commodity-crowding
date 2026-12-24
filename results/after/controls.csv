@@ -1,0 +1,11 @@
+controls,slope_bp,t,weeks,sample
+none,-13.8674,-2.13569,955,research
+momentum,-17.0298,-2.32825,955,research
+usual lean,-15.3803,-2.2719,955,research
+past month,-13.2754,-2.0221,955,research
+"all three, as in H1",-20.7751,-2.73089,955,research
+none,24.2961,2.40443,360,holdout
+momentum,23.5046,2.28678,360,holdout
+usual lean,25.9023,2.69249,360,holdout
+past month,22.7275,2.34011,360,holdout
+"all three, as in H1",28.6859,2.81577,360,holdout
